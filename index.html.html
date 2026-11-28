@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Gold & Silver Parity Dashboard</title>
+<style>
+:root{--bg:#f4f5f7;--card:#fff;--tx:#0f172a;--mut:#64748b;--bd:#e2e8f0;--inp:#fffbe0;--gold:#b45309;--silv:#475569;--ok:#15803d;--bad:#b91c1c;
+box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0b1120;--card:#141c2f;--tx:#f1f5f9;--mut:#94a3b8;--bd:#263249;--inp:#2b2a12;--gold:#facc15;--silv:#cbd5e1;--ok:#4ade80;--bad:#f87171;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#0b1120;--card:#141c2f;--tx:#f1f5f9;--mut:#94a3b8;--bd:#263249;--inp:#2b2a12;--gold:#facc15;--silv:#cbd5e1;--ok:#4ade80;--bad:#f87171;color-scheme:dark}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--tx);font-family:system-ui,-apple-system,Segoe UI,Arial,sans-serif;padding:16px;max-width:1100px;margin-inline:auto}
+header{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:14px;flex-wrap:wrap}
+h1{font-size:20px;margin:0}
+.sub{color:var(--mut);font-size:13px}
+button{border:1px solid var(--bd);background:var(--card);color:var(--tx);border-radius:10px;padding:8px 12px;font-weight:600;cursor:pointer}
+.kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:14px}
+.kpi,.card{background:var(--card);border:1px solid var(--bd);border-radius:14px;padding:14px}
+.kpi small{color:var(--mut);font-size:12px;display:block}
+.kpi b{font-size:21px;display:block;margin-top:4px}
+.kpi i{font-style:normal;font-size:12px;color:var(--mut)}
+.g{color:var(--gold)}.s{color:var(--silv)}
+.pos{color:var(--ok)}.neg{color:var(--bad)}
+.panels{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+h2{font-size:17px;margin:0 0 10px}
+.inputs{display:grid;grid-template-columns:1fr 1fr;gap:8px 10px}
+label{font-size:11px;color:var(--mut);display:block}
+input{width:100%;padding:8px;border-radius:8px;border:1px solid var(--bd);background:var(--card);color:var(--tx);font-size:15px;font-weight:600;margin-top:3px}
+input.key{background:var(--inp);border-color:#eab308}
+.bar{display:flex;height:14px;border-radius:7px;overflow:hidden;margin:14px 0 6px;background:var(--bd)}
+.bar div{height:100%}
+.legend{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:11px;color:var(--mut);margin-bottom:10px}
+.legend span:before{content:"";display:inline-block;width:8px;height:8px;border-radius:2px;margin-right:4px;background:var(--c)}
+.row{display:flex;justify-content:space-between;padding:6px 0;border-bottom:1px dashed var(--bd);font-size:13px}
+.row b{font-variant-numeric:tabular-nums}
+.final{margin-top:12px;padding:12px;border-radius:12px;background:var(--bg);text-align:center}
+.final small{color:var(--mut);font-size:12px}
+.final b{display:block;font-size:26px}
+.note{text-align:center;color:var(--mut);font-size:12px;margin-top:14px}
+@media(max-width:800px){.kpis{grid-template-columns:1fr 1fr}.panels{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<header>
+ <div><h1>🪙 Gold & Silver Parity Dashboard</h1><div class="sub">Enter international spot prices — everything else updates automatically</div></div>
+ <button id="rst">🔄 Reset</button>
+</header>
+
+<div class="kpis">
+ <div class="kpi"><small>Gold / 10 gm</small><b class="g" id="k1">-</b><i id="k1b"></i></div>
+ <div class="kpi"><small>Silver / kg</small><b class="s" id="k2">-</b><i id="k2b"></i></div>
+ <div class="kpi"><small>Gold : Silver ratio (spot)</small><b id="k3">-</b><i id="k3b"></i></div>
+ <div class="kpi"><small>Parity vs MCX</small><b id="k4">-</b><i id="k4b"></i></div>
+</div>
+
+<div class="panels">
+ <section class="card">
+  <h2 class="g">🟡 Gold – 995 purity</h2>
+  <div class="inputs" id="gin"></div>
+  <div class="bar" id="gbar"></div>
+  <div class="legend" id="gleg"></div>
+  <div id="grows"></div>
+  <div class="final"><small>FINAL PRICE PER 10 GRAMS</small><b id="gFinal">-</b><small id="gFinal2"></small></div>
+  <div class="row" style="margin-top:10px"><span>Parity / (Disparity)</span><b id="gPar">-</b></div>
+ </section>
+ <section class="card">
+  <h2 class="s">⚪ Silver</h2>
+  <div class="inputs" id="sin"></div>
+  <div class="bar" id="sbar"></div>
+  <div class="legend" id="sleg"></div>
+  <div id="srows"></div>
+  <div class="final"><small>FINAL WHOLESALE PRICE PER KG</small><b id="sFinal">-</b><small id="sFinal2"></small></div>
+  <div class="row" style="margin-top:10px"><span>Parity / (Disparity)</span><b id="sPar">-</b></div>
+ </section>
+</div>
+<div class="note">1 troy oz = 32.1507 gm · Formulas unchanged from your original calculator</div>
+
+<script>
+const $=id=>document.getElementById(id);
+const f=n=>'₹ '+Number(n).toLocaleString('en-IN',{maximumFractionDigits:2});
+const G=[['gSpot','Spot ($/oz) ⭐',3667,.01,1],['gCif','CIF ($/oz)',8,.01],['gUsd','USD-INR',93,.01],['gPurity','Purity',0.995,.001],['gDuty','Customs duty (₹/kg)',2103395],['gCess','Cess (₹/kg)',18000],['gPrem','Premium (₹/kg)',20000],['gBank','Bank + hedge (₹/kg)',-5000],['gLocal','Local adj (₹/10 gm)',-5200],['gMcx','MCX (₹/10 gm)',0]];
+const S=[['sSpot','Spot ($/oz) ⭐',44,.01,1],['sCif','CIF ($/oz)',1.5,.01],['sUsd','USD-INR',93,.01],['sDutyP','Customs duty %',0.10,.01],['sCessP','Cess %',0.03,.01],['sIgstP','IGST %',0.03,.01],['sPrem','Premium (₹/kg)',0],['sBank','Bank + hedge (₹/kg)',0],['sMcx','MCX (₹/kg)',0]];
+let saved={};
+try{saved=JSON.parse(localStorage.getItem('parity')||'{}')}catch(e){}
+function build(list,box){
+ $(box).innerHTML=list.map(([id,l,d,st,k])=>`<div><label>${l}</label><input id="${id}" class="${k?'key':''}" type="number" step="${st||1}" value="${saved[id]??d}"></div>`).join('');
+}
+build(G,'gin');build(S,'sin');
+const v=id=>+$(id).value||0;
+function rows(box,items){$(box).innerHTML=items.map(([a,b])=>`<div class="row"><span>${a}</span><b>${b}</b></div>`).join('')}
+function bar(box,leg,parts){
+ const t=parts.reduce((a,p)=>a+Math.max(p[1],0),0)||1;
+ $(box).innerHTML=parts.map(p=>`<div title="${p[0]}" style="width:${Math.max(p[1],0)/t*100}%;background:${p[2]}"></div>`).join('');
+ $(leg).innerHTML=parts.map(p=>`<span style="--c:${p[2]}">${p[0]} ${(Math.max(p[1],0)/t*100).toFixed(1)}%</span>`).join('');
+}
+function par(el,mcx,fin){
+ if(!mcx){el.textContent='Enter MCX';el.className='';return}
+ const d=mcx-fin;el.textContent=f(d)+(d>=0?' (MCX premium)':' (MCX discount)');el.className=d>=0?'pos':'neg';
+}
+function calc(){
+ // GOLD
+ const gTotal=v('gSpot')+v('gCif'),gUsdKg=gTotal*32.1507,gAdj=gUsdKg*v('gPurity'),gRsKg=gAdj*v('gUsd');
+ const gLanded=gRsKg+v('gDuty')+v('gCess'),gWh=gLanded+v('gPrem')+v('gBank'),g10=gWh/100+v('gLocal');
+ rows('grows',[['Total $ per oz',gTotal.toFixed(2)],['USD per kg (× 32.1507)',f(gUsdKg)],['995 adjusted USD per kg',f(gAdj)],['Rs per kg (before duty)',f(gRsKg)],['Landed cost per kg',f(gLanded)],['Final wholesale per kg',f(gWh)]]);
+ bar('gbar','gleg',[['Base',gRsKg,'#eab308'],['Duty',v('gDuty'),'#f97316'],['Cess',v('gCess'),'#a855f7'],['Prem + bank',v('gPrem')+v('gBank'),'#14b8a6']]);
+ $('gFinal').textContent=f(g10);
+ $('gFinal2').textContent='Per kg: '+f(gWh)+' · Per gm: '+f(g10/10);
+ par($('gPar'),v('gMcx'),g10);
+ // SILVER
+ const sTotal=v('sSpot')+v('sCif'),sUsdKg=sTotal*32.1507,sRsKg=sUsdKg*v('sUsd');
+ const sDuty=sRsKg*v('sDutyP'),sCess=sDuty*v('sCessP'),sBase=sRsKg+sDuty+sCess,sIgst=sBase*v('sIgstP');
+ const sLanded=sRsKg+sDuty+sCess+sIgst,sWh=sLanded+v('sPrem')+v('sBank');
+ rows('srows',[['Total $ per oz',sTotal.toFixed(2)],['USD per kg (× 32.1507)',f(sUsdKg)],['Rs per kg (before duty)',f(sRsKg)],['Customs duty',f(sDuty)],['Cess',f(sCess)],['IGST base',f(sBase)],['IGST',f(sIgst)],['Landed cost per kg',f(sLanded)],['Final wholesale per kg',f(sWh)]]);
+ bar('sbar','sleg',[['Base',sRsKg,'#94a3b8'],['Duty',sDuty,'#f97316'],['Cess',sCess,'#a855f7'],['IGST',sIgst,'#3b82f6'],['Prem + bank',v('sPrem')+v('sBank'),'#14b8a6']]);
+ $('sFinal').textContent=f(sWh);
+ $('sFinal2').textContent='Per 10 gm: '+f(sWh/100)+' · Per gm: '+f(sWh/1000);
+ par($('sPar'),v('sMcx'),sWh);
+ // KPIs
+ $('k1').textContent=f(g10);$('k1b').textContent='Per kg '+f(gWh);
+ $('k2').textContent=f(sWh);$('k2b').textContent='Per 10 gm '+f(sWh/100);
+ const r=v('sSpot')?v('gSpot')/v('sSpot'):0;
+ $('k3').textContent=r.toFixed(1);
+ const ri=sWh?(g10*100)/sWh:0;$('k3b').textContent='Indian landed ratio '+ri.toFixed(1);
+ const gp=v('gMcx')?v('gMcx')-g10:null,sp=v('sMcx')?v('sMcx')-sWh:null;
+ $('k4').innerHTML=(gp===null&&sp===null)?'-':[gp!==null?`<span class="${gp>=0?'pos':'neg'}">Au ${gp>=0?'+':''}${Math.round(gp).toLocaleString('en-IN')}</span>`:'',sp!==null?`<span class="${sp>=0?'pos':'neg'}">Ag ${sp>=0?'+':''}${Math.round(sp).toLocaleString('en-IN')}</span>`:''].join(' ');
+ $('k4b').textContent=(gp===null&&sp===null)?'Enter MCX prices below':'MCX minus landed (₹)';
+ try{const o={};[...G,...S].forEach(([id])=>o[id]=$(id).value);localStorage.setItem('parity',JSON.stringify(o))}catch(e){}
+}
+document.addEventListener('input',calc);
+$('rst').onclick=()=>{try{localStorage.removeItem('parity')}catch(e){}saved={};build(G,'gin');build(S,'sin');calc()};
+calc();
+</script>
+</body>
+</html>
